@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bible app</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1B2340">
+<style>
+body{margin:0;background:#F7F8FA;color:#1B2340;font:17px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 20px 96px}
+h1,.s{font-family:Georgia,serif}.s{font-size:21px;line-height:1.7}
+button,select,input[type=search]{font:inherit;min-height:48px;border:1px solid #565E78;border-radius:8px;background:#fff;color:inherit;padding:0 12px;margin:0 6px 8px 0}
+.o{display:block;width:100%;text-align:left}[aria-pressed=true]{border:3px solid #A3172F}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #DDE0EA}
+nav button{flex:1;border:0;margin:0;padding:0;font-size:15px}
+sup{color:#A3172F;margin-right:4px}audio{width:100%}
+</style></head><body><main id="m"></main><nav id="n"></nav>
+<script>
+const $=s=>document.querySelector(s), tabs=['Today','Read','Search','Trivia','Music'];
+const store={get(k,d){try{return localStorage.getItem(k)||d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const json=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
+let bibles,trivia,ver=store.get('ver','kjv'),lang=store.get('lang','en'),qi=0,score=0;
+function el(tag,text,props){const e=Object.assign(document.createElement(tag),props);if(text!=null)e.textContent=text;return e}
+const add=(...a)=>$('#m').append(...a);
+const book=async()=>json(bibles.find(b=>b.id===ver).file);
+const verses=list=>{const p=el('p',null,{className:'s'});list.forEach((t,i)=>p.append(el('sup',i+1),t+' '));return p};
+const views={
+ async Today(){add(el('h1',new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})),
+  el('p','It is of the LORD’s mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.',{className:'s'}),el('p','Lamentations 3:22–23, KJV'))},
+ async Read(){
+  const pick=el('select',null,{ariaLabel:'Bible version'});
+  bibles.forEach(b=>pick.add(new Option(b.name,b.id,false,b.id===ver)));
+  pick.onchange=()=>{ver=pick.value;store.set('ver',ver);show('Read')};add(pick);
+  let d;try{d=await book()}catch{add(el('p','This version is not available yet. Connect to the internet and try again, or choose another.'));return}
+  const ch=el('select',null,{ariaLabel:'Chapter'});
+  for(const [b,c] of Object.entries(d.books))for(const n in c)ch.add(new Option(b+' '+n,JSON.stringify([b,n])));
+  const out=el('div');ch.onchange=()=>{const [b,n]=JSON.parse(ch.value);out.replaceChildren(verses(d.books[b][n]))};
+  add(ch,out);ch.onchange()},
+ async Search(){
+  const i=el('input',null,{type:'search',placeholder:'Search this version',ariaLabel:'Search'}),out=el('div');add(el('h1','Search'),i,out);
+  let d;try{d=await book()}catch{out.textContent='Open a saved version under Read first.';return}
+  i.oninput=()=>{out.replaceChildren();const q=i.value.trim().toLowerCase();if(q.length<3)return;let n=0;
+   for(const [b,c] of Object.entries(d.books))for(const [ch,v] of Object.entries(c))v.forEach((t,k)=>{if(n<100&&t.toLowerCase().includes(q)){n++;out.append(el('p',`${b} ${ch}:${k+1}  ${t}`))}});
+   if(!n)out.textContent='No verses found.'}},
+ async Trivia(){
+  add(el('h1','Bible trivia'));
+  for(const [k,n] of [['en','English'],['fr','Français'],['sw','Kiswahili']])add(el('button',n,{ariaPressed:String(k===lang),onclick(){lang=k;store.set('lang',k);show('Trivia')}}));
+  const item=trivia[qi%trivia.length],t=item[lang],res=el('p',null,{role:'status'});
+  add(el('p',t.q,{className:'s'}));
+  const bs=t.o.map((o,i)=>el('button',o,{className:'o',onclick(){const ok=i===item.answer;if(ok)score++;bs.forEach(b=>b.disabled=true);res.textContent=(ok?'✓ ':'✗ ')+t.o[item.answer]+' ('+item.ref+'). Score: '+score;add(el('button','→',{ariaLabel:'Next question',onclick(){qi++;show('Trivia')}}))}}));
+  add(...bs,res)},
+ async Music(){
+  add(el('h1','Hebrew worship'));
+  for(const [n,f] of [['Shema Yisrael','shema'],['Hineh Ma Tov','hineh-ma-tov'],['Hevenu Shalom Aleichem','hevenu'],['Oseh Shalom','oseh-shalom']]){
+   add(el('p',n),el('button','Play',{ariaLabel:'Play '+n,onclick(){const a=$('#a');a.src=`music/${f}.mp3`;a.play().catch(()=>alert('Recording not added yet: music/'+f+'.mp3'))}}))}}
+};
+function show(t){$('#m').replaceChildren();views[t]();for(const b of $('#n').children)b.ariaPressed=String(b.textContent===t)}
+tabs.forEach(t=>$('#n').append(el('button',t,{onclick:()=>show(t)})));
+document.body.append(el('audio',null,{id:'a',loop:true}));
+Promise.all([json('data/bibles.json'),json('data/trivia.json')]).then(([b,q])=>{bibles=b;trivia=q;show('Today')}).catch(()=>$('#m').textContent='The app could not load. Serve the folder from a web server, then reload.');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>

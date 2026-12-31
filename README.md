@@ -1,71 +1,17 @@
-# Crew.ai Django Sample
+# Bible app (installable web app)
 
-[![1-click-deploy](https://raw.githubusercontent.com/DefangLabs/defang-assets/main/Logos/Buttons/SVG/deploy-with-defang.svg)](https://portal.defang.dev/redirect?url=https%3A%2F%2Fgithub.com%2Fnew%3Ftemplate_name%3Dsample-crew-django-redis-postgres-template%26template_owner%3DDefangSamples)
+## Deploy
+Upload the whole folder to any HTTPS static host (Netlify, Cloudflare Pages, GitHub Pages).
+Open the address on a phone, then use the browser's "Add to Home screen" or "Install app".
+To test on a computer: `python3 -m http.server` in this folder, then open http://localhost:8000
 
-This sample shows how to use Crew.ai with a Django application. It provides a simple web interface that allows users to input text and receive a summary of the text in real-time using Django Channels with a Redis broker. It uses Celery to handle the Crew.ai tasks in the background with Redis as a broker. It uses Postgres as the database for Django.
+## Add content
+- Bibles: put full texts in data/<id>.json (ids are in data/bibles.json). Format:
+  {"books":{"Psalms":{"23":["verse 1","verse 2"]}}}
+  Only Psalm 23 (KJV) is included. A version is saved for offline use once opened online.
+- Trivia: add entries to data/trivia.json (5 included).
+- Music: add music/shema.mp3, hineh-ma-tov.mp3, hevenu.mp3, oseh-shalom.mp3 that you are licensed to use.
+  Test offline playback on your target phones.
 
-## Prerequisites
-
-1. Download [Defang CLI](https://github.com/DefangLabs/defang)
-2. (Optional) If you are using [Defang BYOC](https://docs.defang.io/docs/concepts/defang-byoc) authenticate with your cloud provider account
-3. (Optional for local development) [Docker CLI](https://docs.docker.com/engine/install/)
-
-## Development
-
-To run the application locally, you can use the following command:
-
-```bash
-docker compose -f ./compose.local.yaml up --build
-```
-
-## Configuration
-
-For this sample, you will need to provide the following [configuration](https://docs.defang.io/docs/concepts/configuration): 
-
-> Note that if you are using the 1-click deploy option, you can set these values as secrets in your GitHub repository and the action will automatically deploy them for you.
-
-### `POSTGRES_PASSWORD`     
-The password for the Postgres database.
-```bash
-defang config set POSTGRES_PASSWORD
-```
-
-### `SSL_MODE`
-
-The SSL mode for the Postgres database.
-```bash
-defang config set SSL_MODE
-```
-
-### `DJANGO_SECRET_KEY`
-
-The secret key for the Django application.
-```bash
-defang config set DJANGO_SECRET_KEY
-```
-
-## Deployment
-
-> [!NOTE]
-> Download [Defang CLI](https://github.com/DefangLabs/defang)
-
-### Defang Playground
-
-Deploy your application to the Defang Playground by opening up your terminal and typing:
-```bash
-defang compose up
-```
-
-### BYOC
-
-If you want to deploy to your own cloud account, you can [use Defang BYOC](https://docs.defang.io/docs/tutorials/deploy-to-your-cloud).
-
----
-
-Title: Crew.ai Django Sample
-
-Short Description: A sample application that uses Crew.ai to summarize text in a background task, streamed to the user in real-time.
-
-Tags: Django, Celery, Redis, Postgres, AI, ML
-
-Languages: Python
+## Updates
+The app shows the saved copy first and fetches the new one for next time.
